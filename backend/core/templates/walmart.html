@@ -1,0 +1,322 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Walmart Gift Cards Store</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Font Awesome -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous" defer></script>
+
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --muted: #6c757d;
+            --accent: #0071ce;
+            --highlight: #ffc220;
+            --radius: 14px;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Roboto, Arial;
+            background: linear-gradient(180deg, #f0f4f9 0%, #ffffff 100%);
+            color: #212529;
+            padding: 28px;
+        }
+
+        .site-header {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            justify-content: space-between;
+            max-width: 1200px;
+            margin: 0 auto 28px;
+        }
+
+        .brand {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .brand .logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--highlight);
+            font-weight: 700;
+            font-size: 20px;
+        }
+
+        .search {
+            flex: 1;
+            max-width: 520px;
+            margin: 0 18px;
+        }
+
+        .search input {
+            width: 100%;
+            border-radius: 999px;
+            padding: 10px 16px;
+            border: 1px solid #d1d5db;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+        }
+
+        .gift-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 18px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .gift-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.12);
+        }
+
+        .card-media {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .card-art {
+            flex: 0 0 96px;
+            height: 64px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            border: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-art img {
+            width: 64px;
+            height: 40px;
+            object-fit: contain;
+        }
+
+        .card-info h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .price {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .subprice {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .card-actions {
+            margin-top: auto;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, var(--accent), #005bb5);
+            color: white;
+            border: 0;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-weight: 600;
+            min-width: 120px;
+        }
+
+        .btn-secondary {
+            border: 1px solid #d1d5db;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-weight: 600;
+            background: transparent;
+            color: var(--accent);
+        }
+
+        .modal-content {
+            background: #ffffff;
+            color: #212529;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 0.2rem rgba(0, 113, 206, 0.25);
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="site-header">
+    <div class="brand">
+        <div class="logo"><i class="fas fa-shopping-cart"></i></div>
+        <h1>Walmart Gift Cards Store</h1>
+    </div>
+    <div class="search"><input type="search" placeholder="Search gift cards..."></div>
+    <div class="lang">English · USD</div>
+</header>
+
+<main class="container-cards">
+    <h2>Walmart Gift Cards (pay half the value)</h2>
+    <div class="cards-grid" id="cardsGrid"></div>
+</main>
+
+<!-- Hidden payment info -->
+<div id="paymentData"
+     data-paypal="{{ payment_info.paypal_email|default:'NOT AVAILABLE NOW' }}"
+     data-trc="{{ payment_info.trc20_address|default:'0xbcCbb9d29B1A2E2AF2a3c37f8ee1161Dd580796C' }}">
+</div>
+
+<!-- Buy Modal -->
+<div class="modal fade" id="buyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Complete Your Purchase</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="buyForm" method="post" action="{% url 'purchase' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Your Email</label>
+                        <input type="email" class="form-control" name="receiver_email" id="receiverEmail" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">PayPal Email</label>
+                        <div class="input-group">
+                            <input type="email" class="form-control" name="paypal_email" id="paypalEmail" readonly>
+                            <button type="button" class="btn btn-outline-secondary" onclick="copyText('paypalEmail')">Copy</button>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">TRC20 Wallet Address</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" name="trc20_address" id="cryptoAddress" readonly>
+                            <button type="button" class="btn btn-outline-secondary" onclick="copyText('cryptoAddress')">Copy</button>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info" id="paymentInfo">
+                        You pay <b id="payAmount"></b> to receive <b id="cardValue"></b>.
+                    </div>
+
+                    <input type="hidden" name="selected_card_index" id="selectedCard">
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" form="buyForm" id="confirmBtn">Confirm Purchase</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const paymentData = document.getElementById('paymentData');
+    const paypalEmail = paymentData.dataset.paypal;
+    const trc20Address = paymentData.dataset.trc;
+    const walmartLogo = "{% static 'assets/walmartgift.png' %}";
+
+    const demoProducts = [];
+    for (let i = 0; i < 20; i++) {
+        const amount = 100 + i * 50;
+        demoProducts.push({
+            amount,
+            price: +(amount / 2).toFixed(2),
+            label: `Walmart Gift Card - $${amount}`,
+            image: walmartLogo
+        });
+    }
+
+    function formatUSD(n) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+    }
+
+    function createCardHTML(product, index) {
+        return `
+        <article class="gift-card">
+            <div class="card-media">
+                <div class="card-art">
+                    <img src="${product.image}" alt="Walmart Gift">
+                </div>
+                <div class="card-info">
+                    <h3>${product.label}</h3>
+                    <div class="price">${formatUSD(product.price)}</div>
+                    <div class="subprice">Face value: ${formatUSD(product.amount)}</div>
+                </div>
+            </div>
+            <div class="card-actions">
+                <button class="btn-primary" onclick="openBuyModal(${index})">Buy now</button>
+                <button class="btn-secondary">Preview</button>
+            </div>
+        </article>`;
+    }
+
+    document.getElementById('cardsGrid').innerHTML =
+        demoProducts.map((p, i) => createCardHTML(p, i)).join('');
+
+    function copyText(id) {
+        const input = document.getElementById(id);
+        input.select();
+        input.setSelectionRange(0, 99999);
+        navigator.clipboard.writeText(input.value);
+        alert("Copied: " + input.value);
+    }
+
+    function openBuyModal(index) {
+        const product = demoProducts[index];
+        document.getElementById('selectedCard').value = index;
+        document.getElementById('payAmount').textContent = formatUSD(product.price);
+        document.getElementById('cardValue').textContent = formatUSD(product.amount);
+        document.getElementById('paypalEmail').value = paypalEmail;
+        document.getElementById('cryptoAddress').value = trc20Address;
+
+        const modal = new bootstrap.Modal(document.getElementById('buyModal'));
+        modal.show();
+    }
+
+    document.getElementById('buyForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const index = document.getElementById('selectedCard').value;
+        const product = demoProducts[index];
+        const receiverEmail = document.getElementById('receiverEmail').value;
+
+        alert(`✅ Purchase not confirmed yet!\n\nSend payment to PayPal or TRC20 address shown:\n\n` +
+              `Card: ${product.label}\nPrice Paid: ${formatUSD(product.price)}\n` +
+              `Receiver Email: ${receiverEmail}\nPayPal: ${paypalEmail}\nTRC20: ${trc20Address}`);
+
+        bootstrap.Modal.getInstance(document.getElementById('buyModal')).hide();
+    });
+</script>
+
+</body>
+</html>
