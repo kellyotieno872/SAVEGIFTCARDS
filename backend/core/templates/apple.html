@@ -126,7 +126,7 @@
                 <form id="buyForm" method="post" action="{% url 'purchase' %}">
                     {% csrf_token %}
                     <div class="mb-3">
-                        <label class="form-label">Your Email</label>
+                        <label class="form-label">Your Email (to receive card)</label>
                         <input type="email" class="form-control" name="receiver_email" id="receiverEmail" required>
                     </div>
                     <div class="mb-3">
